@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -16,12 +17,25 @@ android {
         applicationId = "app.agenttracker"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+
+    // `-Plimitdots.signing=<file>` signs the release build. The file (storeFile, storePassword, keyAlias,
+    // keyPassword) and the key stay outside the repo; without it the release build is unsigned.
+    val signing = providers.gradleProperty("limitdots.signing").orNull?.let { path ->
+        val p = Properties().apply { File(path).inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = File(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signing
             isMinifyEnabled = false
         }
     }

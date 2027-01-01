@@ -20,3 +20,5 @@ node_modules/
 # Signing keys
 *.jks
 *.keystore
+*.p12
+signing.properties

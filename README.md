@@ -25,10 +25,12 @@ screen. It shows the session (5h) and weekly limits, how full they are, and when
 - A Windows PC with [Node](https://nodejs.org) 22 or newer and PowerShell 7
 - **[Orca](https://github.com/stablyai/orca)** on that PC, running and signed in to the tools you use. All the numbers come from it, so
   the tracker doesn't work without it.
-- An Android 13 or newer phone. It was made for and used on a Nothing phone; other phones are untested.
+- An Android 13 or newer phone. It has been used on a Nothing phone; other phones and tablets are
+  untested, and the phone-brand themes are close in spirit, not exact copies.
 - A GitHub account, for one private repo that carries the encrypted numbers
 
-This is a personal project. There is no ready-made app to download yet, so you build it yourself.
+**[Download the app (APK)](https://github.com/russellmagdaong/limitdots/releases)**. It's an early version of a personal
+project. It shows numbers once the PC side below is set up.
 
 ## How it works
 
@@ -55,8 +57,9 @@ Orca on your PC  ->  helper (Node)  ->  private GitHub repo  ->  phone app
    `pwsh -File helper\scripts\configure-relay.ps1` to save the repo and tokens (it checks that the
    phone's token really is read-only), then `pwsh -File helper\scripts\install-autostart.ps1`. It starts
    now and at every sign-in.
-3. **Install the app.** Turn on wireless debugging on the phone, pair adb, and run
-   `.\gradlew.bat installDebug` in `android/`. See [android/README.md](android/README.md).
+3. **Install the app.** On the phone, open the [releases page](https://github.com/russellmagdaong/limitdots/releases),
+   download the APK and open it. Android asks you to allow installs from your browser the first time. To build it
+   yourself instead, see [android/README.md](android/README.md).
 4. **Pair the phone.** Copy the line in `%APPDATA%\LimitDotsHelper\pairing.txt` to the phone and
    paste it in the app under Settings → Connection → Save. It holds the read-only token and the
    encryption key, so treat it like a password.

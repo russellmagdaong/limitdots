@@ -35,6 +35,7 @@ cd android
 .\gradlew.bat test            # unit tests (JUnit + Robolectric)
 .\gradlew.bat assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
 .\gradlew.bat installDebug    # needs a connected phone (below)
+.\gradlew.bat assembleRelease "-Plimitdots.signing=<file>"   # signed release; see app/build.gradle.kts
 ```
 
 ## Connect the phone (wireless debugging)
