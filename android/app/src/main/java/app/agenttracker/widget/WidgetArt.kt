@@ -19,18 +19,21 @@ import app.agenttracker.logic.shown
 import app.agenttracker.logic.toolHighest
 import app.agenttracker.logic.usage
 import app.agenttracker.logic.visibleTools
-import app.agenttracker.render.DotColors
+import app.agenttracker.look.Look
+import app.agenttracker.look.LookFont
+import app.agenttracker.look.Meter
+import app.agenttracker.look.resolveLook
+import app.agenttracker.render.drawMeterColumn
+import app.agenttracker.render.drawMeterRing
+import app.agenttracker.render.drawMeterRow
 import app.agenttracker.settings.Settings
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Draws each widget as one bitmap so the bundled fonts (Doto, Source Serif 4, Inter) can be used;
- * Glance text can't use custom fonts.
+ * Glance text can't use custom fonts. Colors, fonts and meter shapes come from the [Look] passed in.
  */
 class WidgetArt(context: Context, private val density: Float = context.resources.displayMetrics.density) {
     // Must be initialised before the fonts below, which read it.
@@ -46,14 +49,40 @@ class WidgetArt(context: Context, private val density: Float = context.resources
     /** False when the bundled fonts couldn't be loaded and system fallbacks are in use. */
     internal val usesBundledFonts: Boolean get() = dot !== Typeface.MONOSPACE && serifSemi !== Typeface.SERIF
 
+    /** The fonts one look draws with. */
+    private inner class Faces(look: Look) {
+        private val phone = Typeface.DEFAULT
+        /** Names and percentages. */
+        val display = when (look.font) {
+            LookFont.PHONE -> Typeface.create(phone, look.weight, false)
+            LookFont.DOT -> dot
+            LookFont.INTER -> bodyMed
+            LookFont.SERIF -> serifSemi
+        }
+        val body = when (look.font) { LookFont.PHONE -> phone; LookFont.SERIF -> serifMed; else -> this@WidgetArt.body }
+        val bodyMedium = when (look.font) {
+            LookFont.PHONE -> Typeface.create(phone, 500, false)
+            LookFont.SERIF -> serifMed
+            else -> bodyMed
+        }
+        /** The countdown in the next-reset widget, which pairs the dot font with the serif. */
+        val countdown = if (look.font == LookFont.DOT) serifSemi else display
+        val countdownLabel = if (look.font == LookFont.DOT) serifMed else body
+    }
+
     private fun dp(v: Float) = v * density
 
     // ---- A: ring --------------------------------------------------------------------------
 
-    fun ring(cfg: WidgetConfig.Ring, snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float): Bitmap {
+    fun ring(
+        cfg: WidgetConfig.Ring, snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float,
+        look: Look = resolveLook(settings.look),
+    ): Bitmap {
+        val faces = Faces(look)
+        val inks = look.widget
         val size = max(1, dp(min(wDp, hDp)).roundToInt())
         val (b, c) = canvas(size, size)
-        glassCircle(c, size)
+        glassCircle(c, size, look)
         val stale = isStale(snapshot, now)
 
         val t = snapshot?.usage(cfg.tool)
@@ -63,21 +92,14 @@ class WidgetArt(context: Context, private val density: Float = context.resources
         val red = pct != null && isRed(pct, settings)
 
         withAlpha(c, stale) {
-            val n = 44
-            val lit = pct?.let { (it.coerceIn(0.0, 100.0) / 100 * n).roundToInt() } ?: 0
-            val r = size * 64f / 150f
-            val dotR = size * 2.6f / 150f
-            for (i in 0 until n) {
-                val a = -PI / 2 + i * 2 * PI / n
-                c.drawCircle(size / 2f + (r * cos(a)).toFloat(), size / 2f + (r * sin(a)).toFloat(), dotR,
-                    fill(if (i < lit) (if (red) DotColors.RED else DotColors.ON) else DotColors.OFF))
-            }
+            drawMeterRing(c, look.meter, size, pct, if (red) inks.red else inks.accent, inks.off)
 
-            val label = (if (s != null) "${cfg.tool.shortName} · ${compactLabel(s.limit)}" else cfg.tool.shortName).uppercase()
-            val labelP = text(bodyMed, size * 0.062f, DotColors.ON, alpha = 0.85f).apply { letterSpacing = 0.14f }
-            val numP = text(dot, size * 0.27f, DotColors.ON)
-            val pctP = text(dot, size * 0.105f, DotColors.ON)
-            val subP = text(body, size * 0.066f, MUTED)
+            val label = (if (s != null) "${cfg.tool.shortName} · ${compactLabel(s.limit)}" else cfg.tool.shortName).let(look::title)
+            val labelP = text(look, faces.bodyMedium, size * if (look.font == LookFont.DOT) 0.062f else 0.07f, inks.fg, alpha = 0.85f)
+                .apply { if (look.font == LookFont.DOT) letterSpacing = 0.14f }
+            val numP = text(look, faces.display, size * 0.27f, inks.fg)
+            val pctP = text(look, faces.display, size * 0.105f, inks.fg)
+            val subP = text(look, faces.body, size * 0.066f, inks.muted)
             val sub = when {
                 !enabled -> "off in settings"
                 t == null -> "no data yet"
@@ -90,9 +112,10 @@ class WidgetArt(context: Context, private val density: Float = context.resources
             var y = size / 2f - total / 2f
             y += labelP.lineHeight(); drawCentered(c, label, size / 2f, y - labelP.descent(), labelP, size * 0.62f)
             y += gap + numP.capHeight()
-            val num = pct?.roundToInt()?.toString() ?: "–"
-            val numW = numP.measureText(num)
+            val num = pct?.let { inks.percent(it.roundToInt(), red).dropLast(1) } ?: "–"
             val pctW = if (pct != null) pctP.measureText("%") else 0f
+            shrinkToFit(numP, num, size * 0.72f - pctW) // "! 100" in a wide font
+            val numW = numP.measureText(num)
             val x0 = size / 2f - (numW + pctW) / 2f
             c.drawText(num, x0, y, numP)
             if (pct != null) c.drawText("%", x0 + numW, y, pctP)
@@ -104,24 +127,29 @@ class WidgetArt(context: Context, private val density: Float = context.resources
 
     // ---- B: stacked bars ------------------------------------------------------------------
 
-    fun stack(cfg: WidgetConfig.Stack, snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float): Bitmap {
+    fun stack(
+        cfg: WidgetConfig.Stack, snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float,
+        look: Look = resolveLook(settings.look),
+    ): Bitmap {
+        val faces = Faces(look)
+        val inks = look.widget
         val w = max(1, dp(wDp).roundToInt())
         val h = max(1, dp(hDp).roundToInt())
         val (b, c) = canvas(w, h)
-        glassRect(c, w, h)
+        glassRect(c, w, h, look)
         val tools = snapshot?.let { s -> visibleTools(s, settings).filter { it.tool in cfg.tools } }.orEmpty()
         if (tools.isEmpty()) {
-            emptyMessage(c, w, h, if (snapshot == null) "No data yet" else "No tools selected")
+            emptyMessage(c, w, h, look, faces, if (snapshot == null) "No data yet" else "No tools selected")
             return b
         }
         val pad = dp(16f)
         val rows = tools.sumOf { 1 + max(1, it.limits.size) }
         val rowH = min(dp(17f), (h - 2 * pad) / rows)
-        val nameP = text(dot, rowH * 0.82f, DotColors.ON).apply { letterSpacing = 0.06f }
-        val keyP = text(body, rowH * 0.62f, MUTED)
-        val pctP = text(body, rowH * 0.62f, DotColors.ON).apply { textAlign = Paint.Align.RIGHT; fontFeatureSettings = "tnum" }
-        val timeP = text(body, rowH * 0.62f, MUTED).apply { textAlign = Paint.Align.RIGHT; fontFeatureSettings = "tnum" }
-        val keyW = max(rowH * 2.2f, tools.flatMap { it.limits }.maxOfOrNull { keyP.measureText(compactLabel(it).uppercase()) + rowH * 0.6f } ?: 0f)
+        val nameP = text(look, faces.display, rowH * 0.82f, inks.fg).apply { if (look.font == LookFont.DOT) letterSpacing = 0.06f }
+        val keyP = text(look, faces.body, rowH * 0.62f, inks.muted)
+        val pctP = text(look, faces.body, rowH * 0.62f, inks.fg).apply { textAlign = Paint.Align.RIGHT; fontFeatureSettings = "tnum" }
+        val timeP = text(look, faces.body, rowH * 0.62f, inks.muted).apply { textAlign = Paint.Align.RIGHT; fontFeatureSettings = "tnum" }
+        val keyW = max(rowH * 2.2f, tools.flatMap { it.limits }.maxOfOrNull { keyP.measureText(look.title(compactLabel(it))) + rowH * 0.6f } ?: 0f)
         val pctW = rowH * 2.4f
         val timeW = rowH * 3.6f
         val barX = pad + keyW
@@ -129,7 +157,7 @@ class WidgetArt(context: Context, private val density: Float = context.resources
         withAlpha(c, isStale(snapshot, now)) {
             var y = pad
             for (t in tools) {
-                c.drawText(t.tool.displayName.uppercase(), pad, y + rowH * 0.8f, nameP)
+                c.drawText(look.title(t.tool.displayName), pad, y + rowH * 0.8f, nameP)
                 y += rowH
                 if (!t.ok || t.limits.isEmpty()) {
                     c.drawText(ellipsize(t.error ?: "unavailable", keyP, w - 2 * pad), pad, y + rowH * 0.72f, keyP)
@@ -140,9 +168,11 @@ class WidgetArt(context: Context, private val density: Float = context.resources
                     val s = shown(l, now)
                     val red = isRed(s.usedPercent, settings)
                     val mid = y + rowH / 2f
-                    c.drawText(compactLabel(l).uppercase(), pad, mid + keyP.textSize * 0.35f, keyP)
-                    drawDotRow(c, barX, mid, barW, 22, s.usedPercent, red, rowH * 0.17f)
-                    c.drawText("${s.usedPercent.roundToInt()}%", w - pad - timeW, mid + pctP.textSize * 0.35f, pctP)
+                    c.drawText(look.title(compactLabel(l)), pad, mid + keyP.textSize * 0.35f, keyP)
+                    drawMeterRow(c, look.meter, barX, mid, barW, rowH, s.usedPercent, 22, rowH * 0.17f, if (red) inks.red else inks.accent, inks.off)
+                    // Red dots are warning enough; the other meters color the number too.
+                    pctP.color = if (red && look.meter != Meter.DOTS) inks.red else inks.fg
+                    c.drawText(inks.percent(s.usedPercent.roundToInt(), red), w - pad - timeW, mid + pctP.textSize * 0.35f, pctP)
                     c.drawText(resetCompact(s, now), w - pad.toFloat(), mid + timeP.textSize * 0.35f, timeP)
                     y += rowH
                 }
@@ -153,14 +183,19 @@ class WidgetArt(context: Context, private val density: Float = context.resources
 
     // ---- C: dot matrix --------------------------------------------------------------------
 
-    fun matrix(snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float): Bitmap {
+    fun matrix(
+        snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float,
+        look: Look = resolveLook(settings.look),
+    ): Bitmap {
+        val faces = Faces(look)
+        val inks = look.widget
         val w = max(1, dp(wDp).roundToInt())
         val h = max(1, dp(hDp).roundToInt())
         val (b, c) = canvas(w, h)
-        glassRect(c, w, h)
+        glassRect(c, w, h, look)
         val cols = snapshot?.let { matrixColumns(it, settings, now) }.orEmpty()
         if (cols.isEmpty()) {
-            emptyMessage(c, w, h, "No data yet")
+            emptyMessage(c, w, h, look, faces, "No data yet")
             return b
         }
         val pad = dp(16f)
@@ -175,19 +210,15 @@ class WidgetArt(context: Context, private val density: Float = context.resources
         val gridW = unitsW * cell
         var x = (w - gridW) / 2f
         val top = pad + (availH - (10 * cell + 9 * gap)) / 2f
-        val labelP = text(dot, labelH * 0.85f, DotColors.ON).apply { textAlign = Paint.Align.CENTER; letterSpacing = 0.05f }
+        val labelP = text(look, faces.display, labelH * if (look.font == LookFont.DOT) 0.85f else 0.72f, inks.fg)
+            .apply { textAlign = Paint.Align.CENTER; if (look.font == LookFont.DOT) letterSpacing = 0.05f }
         withAlpha(c, isStale(snapshot, now)) {
             for ((tool, values) in cols) {
                 val pairStart = x
                 values.forEach { pct ->
-                    val lit = pct?.let { (it.coerceIn(0.0, 100.0) / 10).roundToInt() } ?: 0
                     val red = pct != null && isRed(pct, settings)
-                    for (row in 0 until 10) {
-                        val fromBottom = 9 - row
-                        val y = top + row * (cell + gap)
-                        val color = if (fromBottom < lit) (if (red) DotColors.RED else DotColors.ON) else DotColors.OFF
-                        c.drawRoundRect(RectF(x, y, x + cell, y + cell), cell * 0.22f, cell * 0.22f, fill(color))
-                    }
+                    val box = RectF(x, top, x + cell, top + 10 * cell + 9 * gap)
+                    drawMeterColumn(c, look.meter, box, cell, gap, pct, if (red) inks.red else inks.accent, inks.off)
                     x += cell + gap
                 }
                 val pairW = 2 * cell + gap
@@ -195,7 +226,7 @@ class WidgetArt(context: Context, private val density: Float = context.resources
                 x = pairStart + pairW + cell * 1.6f
             }
             if (legendH > 0) {
-                val legendP = text(body, legendH * 0.68f, MUTED).apply { textAlign = Paint.Align.CENTER }
+                val legendP = text(look, faces.body, legendH * 0.68f, inks.muted).apply { textAlign = Paint.Align.CENTER }
                 c.drawText("left 5h · right weekly", w / 2f, h - pad + legendH * 0.1f, legendP)
             }
         }
@@ -204,11 +235,16 @@ class WidgetArt(context: Context, private val density: Float = context.resources
 
     // ---- D: next reset pill ---------------------------------------------------------------
 
-    fun pill(cfg: WidgetConfig.Pill, snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float): Bitmap {
+    fun pill(
+        cfg: WidgetConfig.Pill, snapshot: Snapshot?, settings: Settings, now: Long, wDp: Float, hDp: Float,
+        look: Look = resolveLook(settings.look),
+    ): Bitmap {
+        val faces = Faces(look)
+        val inks = look.widget
         val w = max(1, dp(wDp).roundToInt())
         val h = max(1, dp(hDp).roundToInt())
         val (b, c) = canvas(w, h)
-        glassRect(c, w, h)
+        glassRect(c, w, h, look)
 
         val picked: Pair<ToolUsage, ShownLimit?>? = snapshot?.let { s ->
             if (cfg.tool == null) {
@@ -231,14 +267,14 @@ class WidgetArt(context: Context, private val density: Float = context.resources
         val pct = picked?.second?.usedPercent ?: picked?.first?.let { toolHighest(it, now) }
 
         val padX = dp(18f)
-        val pctP = text(dot, min(h * 0.3f, dp(22f)), DotColors.ON).apply { textAlign = Paint.Align.RIGHT }
-        val pctText = pct?.let { "${it.roundToInt()}%" }
-        if (pct != null && isRed(pct, settings)) pctP.color = DotColors.RED
+        val pctP = text(look, faces.display, min(h * 0.3f, dp(22f)), inks.fg).apply { textAlign = Paint.Align.RIGHT }
+        val pctText = pct?.let { inks.percent(it.roundToInt(), isRed(it, settings)) }
+        if (pct != null && isRed(pct, settings)) pctP.color = inks.red
         val pctW = pctText?.let { pctP.measureText(it) + dp(12f) } ?: 0f
         val textW = w - 2 * padX - pctW
-        val bigP = text(serifSemi, min(h * 0.38f, dp(32f)), DotColors.ON).apply { letterSpacing = -0.01f }
+        val bigP = text(look, faces.countdown, min(h * 0.38f, dp(32f)), inks.fg).apply { letterSpacing = -0.01f }
         shrinkToFit(bigP, big, textW)
-        val subP = text(serifMed, min(h * 0.2f, dp(17f)), DotColors.ON, alpha = 0.82f)
+        val subP = text(look, faces.countdownLabel, min(h * 0.2f, dp(17f)), inks.fg, alpha = 0.82f)
         shrinkToFit(subP, sub, textW, floorPx = dp(11f))
         val subText = ellipsize(sub, subP, textW)
 
@@ -259,20 +295,22 @@ class WidgetArt(context: Context, private val density: Float = context.resources
         return b to Canvas(b)
     }
 
-    private fun glassRect(c: Canvas, w: Int, h: Int) {
-        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), dp(26f), dp(26f), fill(GLASS))
+    private fun glassRect(c: Canvas, w: Int, h: Int, look: Look) {
+        val r = dp(look.corners.toFloat())
+        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, fill(look.glass))
     }
 
-    private fun glassCircle(c: Canvas, size: Int) {
-        c.drawCircle(size / 2f, size / 2f, size / 2f, fill(GLASS))
+    private fun glassCircle(c: Canvas, size: Int, look: Look) {
+        c.drawCircle(size / 2f, size / 2f, size / 2f, fill(look.glass))
     }
 
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
 
-    private fun text(face: Typeface, sizePx: Float, color: Int, alpha: Float = 1f) =
+    private fun text(look: Look, face: Typeface, sizePx: Float, color: Int, alpha: Float = 1f) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = face; textSize = sizePx; this.color = color
             if (alpha < 1f) this.alpha = (alpha * 255).roundToInt()
+            if (look.shadow) setShadowLayer(dp(1.5f), 0f, dp(0.5f), if (look.widget.fg == -1) 0x99000000.toInt() else 0x99FFFFFF.toInt())
         }
 
     private fun Paint.lineHeight() = fontMetrics.let { it.descent - it.ascent }
@@ -295,17 +333,8 @@ class WidgetArt(context: Context, private val density: Float = context.resources
         while (p.textSize * 0.92f >= floorPx && p.measureText(s) > maxW) p.textSize *= 0.92f
     }
 
-    private fun drawDotRow(c: Canvas, x: Float, cy: Float, width: Float, dots: Int, pct: Double, red: Boolean, radius: Float) {
-        val lit = (pct.coerceIn(0.0, 100.0) / 100 * dots).roundToInt()
-        val step = width / dots
-        val r = min(radius, step * 0.36f)
-        for (i in 0 until dots) {
-            c.drawCircle(x + step * i + step / 2, cy, r, fill(if (i < lit) (if (red) DotColors.RED else DotColors.ON) else DotColors.OFF))
-        }
-    }
-
-    private fun emptyMessage(c: Canvas, w: Int, h: Int, message: String) {
-        val p = text(body, dp(13f), MUTED)
+    private fun emptyMessage(c: Canvas, w: Int, h: Int, look: Look, faces: Faces, message: String) {
+        val p = text(look, faces.body, dp(13f), look.widget.muted)
         drawCentered(c, message, w / 2f, h / 2f + p.textSize * 0.35f, p, w - dp(24f))
     }
 
@@ -336,13 +365,6 @@ class WidgetArt(context: Context, private val density: Float = context.resources
     }
 
     companion object {
-        /**
-         * Dark, colourless glass matching Nothing's own widgets: black at ~72%, so the wallpaper shows
-         * through darkened (measured on a Nothing phone: rgb(87,38,33) → about rgb(15–28,7–15,4–9)).
-         * Third-party widgets can't blur the wallpaper, so this is the tint without the blur.
-         */
-        const val GLASS = 0xB8000000.toInt()
-        const val MUTED = 0xFFA3958D.toInt()
         private const val STALE_MS = 15 * 60_000L
     }
 }

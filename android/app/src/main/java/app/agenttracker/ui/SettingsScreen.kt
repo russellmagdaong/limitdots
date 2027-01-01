@@ -46,7 +46,9 @@ import app.agenttracker.data.UiState
 import app.agenttracker.settings.Settings
 import app.agenttracker.settings.StatusIconMode
 import app.agenttracker.ui.theme.Fonts
+import app.agenttracker.ui.theme.LocalLook
 import app.agenttracker.ui.theme.Palette
+import app.agenttracker.ui.theme.cardShape
 
 @Composable
 fun SettingsScreen(
@@ -71,8 +73,10 @@ fun SettingsScreen(
                 contentAlignment = Alignment.Center,
             ) { Text("←", color = Palette.Fg, fontSize = 17.sp) }
             Spacer(Modifier.width(12.dp))
-            Text("SETTINGS", fontFamily = Fonts.Dot, fontSize = 24.sp, color = Palette.Fg)
+            Text(LocalLook.current.title("Settings"), fontFamily = Fonts.Display, fontWeight = Fonts.DisplayWeight, fontSize = 24.sp, color = Palette.Fg)
         }
+
+        LookSection(settings.look, settings.redAt) { look -> onUpdate { it.copy(look = look) } }
 
         Group("Status bar icon") {
             Segmented(
@@ -122,9 +126,9 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Card).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(cardShape(20)).background(Palette.Card).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(title.uppercase(), color = Palette.Muted, fontFamily = Fonts.Body, fontSize = 11.sp, letterSpacing = 1.3.sp)
@@ -133,19 +137,19 @@ private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color.Black).padding(3.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Palette.Well).padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) Palette.Fg else Color.Transparent)
+                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) Palette.Action else Color.Transparent)
                     .clickable { onSelect(value) }.padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = if (on) Color.Black else Palette.Muted, fontFamily = Fonts.Body,
+                Text(label, color = if (on) Palette.OnAction else Palette.Muted, fontFamily = Fonts.Body,
                     fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, fontSize = 12.sp)
             }
         }
@@ -158,7 +162,7 @@ private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Palette.Fg, fontFamily = Fonts.Body, fontSize = 13.sp, modifier = Modifier.weight(1f))
         RoundButton("−", "Lower") { onChange((value - 5).coerceIn(50, 95)) }
-        Text("$value%", fontFamily = Fonts.Dot, fontSize = 17.sp, color = Palette.Fg, modifier = Modifier.padding(horizontal = 10.dp))
+        Text("$value%", fontFamily = Fonts.Display, fontWeight = Fonts.DisplayWeight, fontSize = 17.sp, color = Palette.Fg, modifier = Modifier.padding(horizontal = 10.dp))
         RoundButton("+", "Raise") { onChange((value + 5).coerceIn(50, 95)) }
     }
 }
@@ -180,7 +184,7 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
             checked = checked,
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
-                checkedTrackColor = Palette.Fg, checkedThumbColor = Color.Black, checkedBorderColor = Palette.Fg,
+                checkedTrackColor = Palette.Action, checkedThumbColor = Palette.OnAction, checkedBorderColor = Palette.Action,
                 uncheckedTrackColor = Palette.ToggleOff, uncheckedThumbColor = Palette.Muted, uncheckedBorderColor = Palette.ToggleOff,
             ),
         )
@@ -213,7 +217,7 @@ private fun PairingField(onSave: (String) -> Boolean) {
         Text(message ?: "Found in pairing.txt on your PC. Treat it like a password.", color = Palette.Muted,
             fontFamily = Fonts.Body, fontSize = 11.sp, modifier = Modifier.weight(1f))
         Box(
-            Modifier.clip(RoundedCornerShape(50)).background(Palette.Fg).clickable { save() }.padding(horizontal = 16.dp, vertical = 8.dp),
-        ) { Text("Save", color = Color.Black, fontFamily = Fonts.Body, fontWeight = FontWeight.Medium, fontSize = 12.sp) }
+            Modifier.clip(RoundedCornerShape(50)).background(Palette.Action).clickable { save() }.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) { Text("Save", color = Palette.OnAction, fontFamily = Fonts.Body, fontWeight = FontWeight.Medium, fontSize = 12.sp) }
     }
 }

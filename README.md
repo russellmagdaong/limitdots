@@ -3,17 +3,20 @@
 See how much of your Claude, Codex and Antigravity limits you've used, right on your Android home
 screen. It shows the session (5h) and weekly limits, how full they are, and when they reset.
 
-![Dot bars widget](docs/images/widget-bars.png)
+![Usage bars widget](docs/images/widget-bars.png)
 
-| Dot ring | Dot matrix | Next reset |
+| Usage ring | Usage grid | Next reset |
 |---|---|---|
 | ![Ring widget](docs/images/widget-ring.png) | ![Matrix widget](docs/images/widget-matrix.png) | ![Next reset widget](docs/images/widget-next-reset.png) |
 
 <img src="docs/images/app.png" alt="App screen listing each tool's limits" width="300">
 
-*Images use sample data.*
+*Images use sample data and the Dots theme.*
 
-- Four home screen widgets, drawn in a dot-matrix style to match Nothing phones
+- Four home screen widgets
+- Six themes, each in light and dark: Android (colors from your wallpaper), Dots, One UI, HyperOS, ColorOS and
+  Minimal. A new install starts with the one that suits your phone's brand
+- Change the accent color, meter shape, font, widget background, see-through level and corners to your taste
 - A silent notification with a tiny status bar icon
 - An alert when a limit you've used resets
 
@@ -57,8 +60,8 @@ Orca on your PC  ->  helper (Node)  ->  private GitHub repo  ->  phone app
 4. **Pair the phone.** Copy the line in `%APPDATA%\LimitDotsHelper\pairing.txt` to the phone and
    paste it in the app under Settings → Connection → Save. It holds the read-only token and the
    encryption key, so treat it like a password.
-5. **Widgets.** Long-press the home screen → Widgets → LimitDots: **Dot ring**, **Dot bars**,
-   **Dot matrix**, **Next reset**. Ring, bars and next reset ask which tool or limit to show.
+5. **Widgets.** Long-press the home screen → Widgets → LimitDots: **Usage ring**, **Usage bars**,
+   **Usage grid**, **Next reset**. Ring, bars and next reset ask which tool or limit to show.
 
 In the app's settings you can choose the status bar icon (Ring, Number, or Hidden until a limit
 passes a level you pick), when numbers turn red, which tools to show, and which tools send reset

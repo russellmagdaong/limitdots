@@ -7,6 +7,11 @@ import app.agenttracker.data.Tool
 import app.agenttracker.data.fixtureText
 import app.agenttracker.data.parseSnapshot
 import app.agenttracker.logic.NOW
+import app.agenttracker.look.LookFont
+import app.agenttracker.look.LookSettings
+import app.agenttracker.look.Meter
+import app.agenttracker.look.ThemeId
+import app.agenttracker.look.resolveLook
 import app.agenttracker.render.DotColors
 import app.agenttracker.settings.Settings
 import org.junit.Assert.assertEquals
@@ -79,5 +84,28 @@ class WidgetArtTest {
         assertTrue(art.pill(WidgetConfig.Pill(Tool.CODEX), null, Settings(), NOW, 160f, 80f).hasInk())
         assertTrue(art.stack(WidgetConfig.Stack(setOf(Tool.CODEX)), null, Settings(), NOW, 320f, 160f).hasInk())
         assertTrue(art.matrix(null, Settings(), NOW, 160f, 160f).hasInk())
+    }
+
+    @Test
+    fun everyThemeDrawsWithEveryMeterAndFont() {
+        for (theme in ThemeId.entries) for (meter in Meter.entries) for (font in LookFont.entries) {
+            val look = resolveLook(LookSettings(theme, meter = meter, font = font))
+            val s = Settings(redAt = 5)
+            val at = "$theme $meter $font"
+            val ring = art.ring(WidgetConfig.Ring(Tool.CLAUDE, "claude.session"), snapshot, s, NOW, 160f, 160f, look)
+            assertTrue(at, ring.count(look.widget.red) > 0)
+            val stack = art.stack(WidgetConfig.Stack(Tool.entries.toSet()), snapshot, s, NOW, 320f, 160f, look)
+            assertTrue(at, stack.count(look.widget.red) > 0)
+            assertTrue(at, art.matrix(snapshot, s, NOW, 160f, 160f, look).count(look.widget.red) > 0)
+            assertTrue(at, art.pill(WidgetConfig.Pill(Tool.CLAUDE), snapshot, s, NOW, 160f, 80f, look).count(look.widget.red) > 0)
+        }
+    }
+
+    @Test
+    fun cornersAndSeeThroughApply() {
+        fun pill(look: LookSettings) = art.pill(WidgetConfig.Pill(null), null, Settings(), NOW, 160f, 80f, resolveLook(look))
+        assertEquals(255, Color.alpha(pill(LookSettings(corners = 0, seeThrough = 0)).getPixel(0, 0)))
+        assertEquals(0, Color.alpha(pill(LookSettings(corners = 30, seeThrough = 0)).getPixel(0, 0)))
+        assertEquals(0, Color.alpha(pill(LookSettings(corners = 0, seeThrough = 100)).getPixel(0, 0)))
     }
 }

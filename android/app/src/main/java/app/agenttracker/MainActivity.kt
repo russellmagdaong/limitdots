@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.agenttracker.settings.RelayCredentials
-import app.agenttracker.settings.Settings
 import app.agenttracker.settings.parsePairingLink
 import app.agenttracker.ui.MainScreen
 import app.agenttracker.ui.SettingsScreen
@@ -33,9 +32,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val graph = graph
         setContent {
-            AgentTrackerTheme {
+            // Nothing is drawn until settings load, so the screen never flashes in the wrong theme.
+            val loaded by graph.settingsRepo.settings.collectAsStateWithLifecycle(initialValue = null)
+            val settings = loaded ?: return@setContent
+            AgentTrackerTheme(settings.look) {
                 val state by graph.limitsRepo.state.collectAsStateWithLifecycle()
-                val settings by graph.settingsRepo.settings.collectAsStateWithLifecycle(initialValue = Settings())
                 var showSettings by rememberSaveable { mutableStateOf(false) }
                 var refreshing by remember { mutableStateOf(false) }
                 var now by remember { mutableLongStateOf(System.currentTimeMillis()) }

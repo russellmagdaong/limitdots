@@ -42,10 +42,14 @@ import app.agenttracker.logic.formatResetClock
 import app.agenttracker.logic.isRed
 import app.agenttracker.logic.shown
 import app.agenttracker.logic.visibleTools
+import app.agenttracker.look.LookFont
 import app.agenttracker.settings.Settings
 import app.agenttracker.ui.theme.Fonts
+import app.agenttracker.ui.theme.LocalLook
 import app.agenttracker.ui.theme.Palette
+import app.agenttracker.ui.theme.cardShape
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 private const val STALE_MS = 15 * 60_000L
 
@@ -88,7 +92,7 @@ fun MainScreen(
 private fun Header(state: UiState, now: Long, onOpenSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            Text("LIMITS", fontFamily = Fonts.Dot, fontSize = 24.sp, color = Palette.Fg, lineHeight = 24.sp)
+            Text(LocalLook.current.title("Limits"), fontFamily = Fonts.Display, fontWeight = Fonts.DisplayWeight, fontSize = 24.sp, color = Palette.Fg, lineHeight = 24.sp)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(if (isConnected(state)) Palette.Green else Palette.Muted))
                 Spacer(Modifier.width(6.dp))
@@ -106,11 +110,12 @@ private fun Header(state: UiState, now: Long, onOpenSettings: () -> Unit) {
 @Composable
 private fun ToolCard(t: ToolUsage, settings: Settings, now: Long, stale: Boolean) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(14.dp),
+        Modifier.fillMaxWidth().clip(cardShape()).background(Palette.Card).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t.tool.displayName.uppercase(), fontFamily = Fonts.Dot, fontSize = 16.sp, letterSpacing = 0.8.sp,
+            Text(LocalLook.current.title(t.tool.displayName), fontFamily = Fonts.Display, fontWeight = Fonts.DisplayWeight, fontSize = 16.sp,
+                letterSpacing = if (LocalLook.current.font == LookFont.DOT) 0.8.sp else 0.sp,
                 color = Palette.Fg, modifier = Modifier.weight(1f))
             t.plan?.let { PlanChip(it) }
         }
@@ -133,8 +138,8 @@ private fun PlanChip(plan: String) {
     Text(
         plan.uppercase(),
         style = TextStyle(fontFamily = Fonts.Body, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 0.8.sp),
-        color = Palette.Gold,
-        modifier = Modifier.border(1.dp, Palette.Gold.copy(alpha = 0.35f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
+        color = Palette.Plan,
+        modifier = Modifier.border(1.dp, Palette.Plan.copy(alpha = 0.35f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -144,9 +149,9 @@ private fun LimitRow(s: ShownLimit, settings: Settings, now: Long) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(s.limit.label, color = Palette.Fg, fontFamily = Fonts.Body, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text(formatPercent(s.usedPercent), fontFamily = Fonts.Dot, fontSize = 18.sp, color = if (red) Palette.Red else Palette.Fg)
+            Text(LocalLook.current.app.percent(s.usedPercent.roundToInt(), red), fontFamily = Fonts.Display, fontWeight = Fonts.DisplayWeight, fontSize = 18.sp, color = if (red) Palette.Red else Palette.Fg)
         }
-        DotBar(s.usedPercent, red)
+        MeterBar(s.usedPercent, red)
         Text(resetLine(s, now), color = Palette.Muted, fontFamily = Fonts.Body, fontSize = 11.sp)
     }
 }

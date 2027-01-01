@@ -1,6 +1,9 @@
 package app.agenttracker
 
+import android.app.WallpaperManager
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import app.agenttracker.alarms.ResetScheduler
 import app.agenttracker.data.LimitsRepository
@@ -54,10 +57,17 @@ class AppGraph(context: Context) {
         }
     }
 
+    suspend fun redrawWidgets() = WidgetUpdater.updateAll(app)
+
     /** Called once from Application.onCreate. */
     fun start(scope: CoroutineScope) {
         limitsRepo.addListener { onStateChanged(it) }
         WidgetTickReceiver.schedule(app)
+        // Widgets are pictures, so they need redrawing when the colors they came from change.
+        // If the app isn't running at the time, the next tick does it.
+        WallpaperManager.getInstance(app).addOnColorsChangedListener({ _, which ->
+            if (which and WallpaperManager.FLAG_SYSTEM != 0) scope.launch { redrawWidgets() }
+        }, Handler(Looper.getMainLooper()))
         // Settings changes (and the first read at startup) re-apply everything from the cached state.
         scope.launch {
             settingsRepo.settings.distinctUntilChanged().collect { onStateChanged(limitsRepo.state.value) }

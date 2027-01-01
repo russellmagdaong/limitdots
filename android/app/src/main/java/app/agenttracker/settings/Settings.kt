@@ -1,6 +1,7 @@
 package app.agenttracker.settings
 
 import app.agenttracker.data.Tool
+import app.agenttracker.look.LookSettings
 
 enum class StatusIconMode { RING, NUMBER, HIDDEN }
 
@@ -13,4 +14,5 @@ data class Settings(
     val enabledTools: Set<Tool> = Tool.entries.toSet(),
     val resetNotify: Set<Tool> = Tool.entries.toSet(),
     val dataRepo: String? = null,
+    val look: LookSettings = LookSettings(),
 )
