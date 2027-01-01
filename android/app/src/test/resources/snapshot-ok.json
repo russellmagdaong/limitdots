@@ -1,0 +1,99 @@
+{
+ "fetchedAt": 1795977033254,
+ "checkedAt": 1795977033254,
+ "orca": "ok",
+ "error": null,
+ "providers": {
+  "claude": {
+   "provider": "claude",
+   "status": "ok",
+   "error": null,
+   "planType": "pro",
+   "updatedAt": 1795977033254,
+   "session": {
+    "usedPercent": 8,
+    "windowMinutes": 300,
+    "resetsAt": 1795993200000,
+    "resetDescription": "7:00 AM"
+   },
+   "weekly": {
+    "usedPercent": 2,
+    "windowMinutes": 10080,
+    "resetsAt": 1796446800437,
+    "resetDescription": "Sat 1:00 PM"
+   },
+   "fableWeekly": null,
+   "extraUsage": null
+  },
+  "codex": {
+   "provider": "codex",
+   "status": "ok",
+   "error": null,
+   "planType": "edu",
+   "updatedAt": 1795976844235,
+   "session": {
+    "usedPercent": 0,
+    "windowMinutes": 300,
+    "resetsAt": 1795994843000,
+    "resetDescription": "7:27 AM"
+   },
+   "weekly": {
+    "usedPercent": 0,
+    "windowMinutes": 10080,
+    "resetsAt": 1796496721000,
+    "resetDescription": "Sun 2:52 AM"
+   },
+   "monthly": null,
+   "extraUsage": {
+    "balance": 24,
+    "unit": "credits",
+    "unlimited": false,
+    "enabled": true
+   }
+  },
+  "antigravity": {
+   "provider": "antigravity",
+   "status": "ok",
+   "error": null,
+   "updatedAt": 1795976846276,
+   "session": {
+    "usedPercent": 0,
+    "windowMinutes": 300,
+    "resetsAt": 0,
+    "resetDescription": null
+   },
+   "weekly": {
+    "usedPercent": 0,
+    "windowMinutes": 10080,
+    "resetsAt": 1796581645000,
+    "resetDescription": null
+   },
+   "buckets": [
+    {
+     "name": "Gemini Models",
+     "group": "Gemini Models",
+     "windowName": "Weekly Limit Remaining",
+     "usedPercent": 0,
+     "windowMinutes": 10080,
+     "resetsAt": 1796581645000
+    },
+    {
+     "name": "Claude and GPT models · Weekly",
+     "group": "Claude and GPT models",
+     "windowName": "Weekly Limit Remaining",
+     "usedPercent": 0,
+     "windowMinutes": 10080,
+     "resetsAt": 0
+    },
+    {
+     "name": "Claude and GPT models · Five Hour",
+     "group": "Claude and GPT models",
+     "windowName": "Five Hour Limit Remaining",
+     "usedPercent": 0,
+     "windowMinutes": 300,
+     "resetsAt": 0
+    }
+   ]
+  }
+ }
+}

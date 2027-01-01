@@ -1,0 +1,13 @@
+{"id":"x","ok":true,"result":{
+ "codex":{"accounts":[],"activeAccountId":null,"systemDefault":{"hasAuth":true,"authKind":"oauth","email":"someone@example.com","providerAccountId":"acct-123"}},
+ "rateLimits":{
+  "claude":{"provider":"claude","session":{"usedPercent":8,"windowMinutes":300,"resetsAt":1795993200000,"resetDescription":"7:00 AM"},"weekly":{"usedPercent":2,"windowMinutes":10080,"resetsAt":1796446800437,"resetDescription":"Sat 1:00 PM"},"fableWeekly":null,"extraUsage":null,"planType":"pro","updatedAt":1795977033254,"error":null,"status":"ok","usageMetadata":{"source":"live-session","credentialSource":"credentials-file"}},
+  "codex":{"provider":"codex","session":{"usedPercent":0,"windowMinutes":300,"resetsAt":1795994843000,"resetDescription":"7:27 AM"},"weekly":{"usedPercent":0,"windowMinutes":10080,"resetsAt":1796496721000,"resetDescription":"Sun 2:52 AM"},"monthly":null,"rateLimitResetCredits":{"availableCount":0,"credits":[]},"extraUsage":{"balance":24,"unit":"credits","unlimited":false,"enabled":true,"disabledReason":null,"resetsAt":null},"planType":"edu","updatedAt":1795976844235,"error":null,"status":"ok","usageMetadata":{}},
+  "kimi":{"provider":"kimi","session":null,"weekly":null,"updatedAt":1795976843535,"error":"Not signed in to Kimi Code","status":"unavailable"},
+  "antigravity":{"provider":"antigravity","session":{"usedPercent":0,"windowMinutes":300,"resetsAt":0,"resetDescription":null},"weekly":{"usedPercent":0,"windowMinutes":10080,"resetsAt":1796581645000,"resetDescription":null},
+   "buckets":[{"name":"Gemini Models","group":"Gemini Models","windowName":"Weekly Limit Remaining","usedPercent":0,"windowMinutes":10080,"resetsAt":1796581645000,"resetDescription":null},
+              {"name":"Claude and GPT models · Weekly","group":"Claude and GPT models","windowName":"Weekly Limit Remaining","usedPercent":0,"windowMinutes":10080,"resetsAt":0,"resetDescription":null},
+              {"name":"Claude and GPT models · Five Hour","group":"Claude and GPT models","windowName":"Five Hour Limit Remaining","usedPercent":0,"windowMinutes":300,"resetsAt":0,"resetDescription":null}],
+   "updatedAt":1795976846276,"error":null,"status":"ok","usageMetadata":{"source":"cli","credentialSource":"antigravity-cli"}},
+  "minimaxCookieConfigured":false,"antigravityAccounts":[]},
+ "antigravity":{"currentAccount":{"email":null,"authMethod":"consumer"}}}}

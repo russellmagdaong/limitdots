@@ -1,0 +1,15 @@
+{
+  "name": "limitdots-helper",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Publishes Orca's AI usage limits, encrypted, to a private GitHub repo for the LimitDots phone app.",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/main.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

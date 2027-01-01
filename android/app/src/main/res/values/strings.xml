@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LimitDots</string>
+    <string name="widget_ring_label">Dot ring</string>
+    <string name="widget_ring_description">One tool\'s limit as a dot ring.</string>
+    <string name="widget_stack_label">Dot bars</string>
+    <string name="widget_stack_description">Every limit as dot bars, all tools in one.</string>
+    <string name="widget_matrix_label">Dot matrix</string>
+    <string name="widget_matrix_description">How full each tool is, at a glance.</string>
+    <string name="widget_pill_label">Next reset</string>
+    <string name="widget_pill_description">Countdown to your next limit reset.</string>
+</resources>

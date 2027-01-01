@@ -1,0 +1,22 @@
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+.idea/
+*.iml
+
+# Helper runtime files (never commit tokens or cached limits)
+helper/config.json
+helper/last.json
+helper/pairing.txt
+helper/*.log
+node_modules/
+
+# Signing keys
+*.jks
+*.keystore
